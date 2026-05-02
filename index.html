@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Étoiles pour Chams, Samir et Fares - Bienvenue en Algérie ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: black;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Poppins', 'Comic Neue', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .message-container {
+            position: fixed;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .toast-msg {
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            color: #ffefc0;
+            font-size: 1.4rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 60px;
+            border-left: 5px solid #ffb347;
+            border-right: 5px solid #ffb347;
+            box-shadow: 0 0 35px rgba(255, 180, 70, 0.6);
+            font-family: 'Segoe UI', 'Comic Neue', monospace;
+            transition: opacity 0.3s ease, transform 0.2s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            max-width: 90vw;
+            word-break: break-word;
+        }
+
+        .toast-msg.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            color: #ffdd99;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-family: monospace;
+            pointer-events: none;
+            z-index: 100;
+            border: 1px solid #ffb347;
+            text-align: center;
+        }
+
+        .welcome-title {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            padding: 6px 15px;
+            border-radius: 30px;
+            color: #ffd966;
+            font-size: 1rem;
+            font-weight: bold;
+            pointer-events: none;
+            font-family: monospace;
+        }
+
+        @media (max-width: 600px) {
+            .toast-msg {
+                font-size: 1.1rem;
+                padding: 10px 18px;
+            }
+            .info-panel, .welcome-title {
+                font-size: 0.7rem;
+                top: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="welcome-title">
+    🇩🇿 Algérie – Vous nous manquez, enfants ❤️
+</div>
+
+<div class="info-panel">
+    ✨ Clique sur une étoile ✨<br>
+    Chams • Samir • Fares
+</div>
+
+<div class="message-container">
+    <div id="starMessage" class="toast-msg"></div>
+</div>
+
+<canvas id="spaceCanvas"></canvas>
+
+<script>
+    (function() {
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // ---------- MESSAGES POUR ENFANTS (Chams, Samir, Fares) ----------
+        const messagesByPerson = {
+            "Chams": [
+                "🌟 Chams, mon petit soleil, bienvenue en Algérie ! Tu nous manques tellement, on a hâte de te faire un gros câlin 🤗",
+                "🍪 Chams, j’ai préparé des gâteaux pour ton retour. Tu nous manques, mon enfant. Reviens vite !",
+                "🏖️ Chams, la plage t’attend pour faire des châteaux de sable. Tu nous manques trop, on pense à toi chaque jour ❤️",
+                "🐪 Chams, on ira faire un tour à dos de chameau. Tu nous manques, mon petit trésor. On t’attend !",
+                "⭐ Chams, chaque étoile brille pour toi ici en Algérie. Tu nous manques, reviens bientôt, on a plein de jeux 🎈"
+            ],
+            "Samir": [
+                "🌠 Samir, mon petit aventurier, l’Algérie t’ouvre ses bras. Tu nous manques tellement, dépêche-toi !",
+                "🍛 Samir, je te prépare ton couscous préféré. Tu nous manques, mon enfant. Reviens à la maison ❤️",
+                "🎨 Samir, on coloriera le désert ensemble. Tu nous manques, on attend ton retour avec impatience ✨",
+                "🐫 Samir, le Sahara te dit bonjour. Tu nous manques, mon petit cœur. Reviens vite jouer avec nous !",
+                "🌊 Samir, on ira pêcher en Méditerranée. Tu nous manques tellement, on est impatients de te voir 🤗"
+            ],
+            "Fares": [
+                "🌙 Fares, mon petit loulou, bienvenue en Algérie ! Tu nous manques énormément, on t’attend les bras grands ouverts 💙",
+                "🍰 Fares, j’ai fait des biscuits rien que pour toi. Tu nous manques, mon enfant. Reviens vite à la maison !",
+                "🐪 Fares, on fera un tour en dromadaire. Tu nous manques, chaque jour on pense à toi ❤️",
+                "🎈 Fares, des ballons et des jouets t’attendent. Tu nous manques, dépêche-toi de revenir !",
+                "🏡 Fares, ta chambre est prête, ton doudou t’attend. Tu nous manques, mon petit trésor. On t’aime tellement ✨"
+            ]
+        };
+        
+        // ----- NOMBRE D'ÉTOILES : 350 (léger et agréable) -----
+        let stars = [];
+        const STAR_COUNT = 350;
+        let width, height;
+        
+        function randomRange(min, max) {
+            return min + Math.random() * (max - min);
+        }
+        
+        function initStars(w, h) {
+            const newStars = [];
+            const names = ["Chams", "Samir", "Fares"];
+            for (let i = 0; i < STAR_COUNT; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const visualRadius = randomRange(0.8, 2.3);
+                const baseBrightness = randomRange(0.5, 1);
+                // Choisir un nom aléatoire parmi les trois
+                const person = names[Math.floor(Math.random() * names.length)];
+                const personMessages = messagesByPerson[person];
+                const msg = personMessages[Math.floor(Math.random() * personMessages.length)];
+                
+                newStars.push({
+                    x: x,
+                    y: y,
+                    radius: visualRadius,
+                    baseBrightness: baseBrightness,
+                    msg: msg,
+                    twinkleSpeed: randomRange(0.5, 2.5),
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    highlight: 0
+                });
+            }
+            return newStars;
+        }
+        
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            stars = initStars(width, height);
+        }
+        
+        let activeTimeout = null;
+        function showMessage(message) {
+            const msgDiv = document.getElementById('starMessage');
+            if (!msgDiv) return;
+            if (activeTimeout) clearTimeout(activeTimeout);
+            msgDiv.textContent = message;
+            msgDiv.classList.remove('show');
+            void msgDiv.offsetWidth;
+            msgDiv.classList.add('show');
+            activeTimeout = setTimeout(() => {
+                msgDiv.classList.remove('show');
+                activeTimeout = null;
+            }, 4000);
+        }
+        
+        function handleStarClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let mouseX = (e.clientX - rect.left) * scaleX;
+            let mouseY = (e.clientY - rect.top) * scaleY;
+            mouseX = Math.min(Math.max(0, mouseX), width);
+            mouseY = Math.min(Math.max(0, mouseY), height);
+            
+            const CLICK_RADIUS = 22;
+            let closestStar = null;
+            let minDist = CLICK_RADIUS + 1;
+            
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                const dx = s.x - mouseX;
+                const dy = s.y - mouseY;
+                const dist = Math.hypot(dx, dy);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestStar = s;
+                }
+            }
+            
+            if (closestStar) {
+                showMessage(closestStar.msg);
+                closestStar.highlight = 1.4;
+            } else {
+                showMessage("💫 Clique sur une étoile pour envoyer un bisou à Chams, Samir ou Fares ✨");
+            }
+        }
+        
+        function drawStars() {
+            if (!ctx) return;
+            const grad = ctx.createLinearGradient(0, 0, width * 0.8, height);
+            grad.addColorStop(0, '#010008');
+            grad.addColorStop(1, '#0a0a2a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+            
+            ctx.globalCompositeOperation = 'lighter';
+            const now = performance.now() / 1000;
+            
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                let twinkle = 0.65 + 0.45 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
+                let brightness = s.baseBrightness * (0.7 + twinkle * 0.6);
+                if (s.highlight > 0) {
+                    brightness += s.highlight;
+                    s.highlight = Math.max(0, s.highlight - 0.04);
+                }
+                brightness = Math.min(1.5, Math.max(0.35, brightness));
+                
+                let r = 210 + 45 * (s.radius / 2.3);
+                let g = 195 + 55 * (s.radius / 2.2);
+                let b = 180 + 65 * (s.radius / 2.0);
+                r = Math.min(255, r * brightness);
+                g = Math.min(255, g * brightness * 0.96);
+                b = Math.min(255, b * brightness * 0.92);
+                
+                ctx.beginPath();
+                if (s.radius > 1.2) {
+                    ctx.shadowBlur = 6;
+                    ctx.shadowColor = `rgba(255, 220, 120, ${0.5 * brightness})`;
+                } else {
+                    ctx.shadowBlur = 2;
+                    ctx.shadowColor = `rgba(200, 200, 255, ${0.3 * brightness})`;
+                }
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`;
+                ctx.fill();
+                
+                if (s.radius > 1.1 && brightness > 0.7) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius * 0.4, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 245, 200, ${0.6 * brightness})`;
+                    ctx.fill();
+                }
+            }
+            ctx.shadowBlur = 0;
+            ctx.globalCompositeOperation = 'source-over';
+            
+            // Poussières d'étoiles (très léger)
+            ctx.fillStyle = 'rgba(255,255,210,0.4)';
+            for (let i = 0; i < 200; i++) {
+                const x = (i * 7919) % width;
+                const y = (i * 4933) % height;
+                ctx.beginPath();
+                ctx.arc(x, y, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            requestAnimationFrame(drawStars);
+        }
+        
+        canvas.addEventListener('click', handleStarClick);
+        window.addEventListener('resize', () => { resizeCanvas(); });
+        
+        function init() {
+            resizeCanvas();
+            drawStars();
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
